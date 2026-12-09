@@ -1,11 +1,11 @@
 use crate::value::Value;
 
-pub struct Stack<const N_STACK_SIZE: usize> {
+pub struct ValueStack<const N_STACK_SIZE: usize> {
 	values: [Value; N_STACK_SIZE],
 	top: usize,
 }
 
-impl<const N_STACK_SIZE: usize> Stack<N_STACK_SIZE> {
+impl<const N_STACK_SIZE: usize> ValueStack<N_STACK_SIZE> {
 
 	pub fn new() -> Self {
 		Self { values: [const { Value::Nil }; N_STACK_SIZE], top: 0 }
@@ -57,7 +57,7 @@ mod tests {
 
 	#[test] #[should_panic]
 	fn push_should_panic_when_stack_full() {
-		let mut sut = Stack::<1>::new();
+		let mut sut = ValueStack::<1>::new();
 
 		sut.push(Value::Nil);
 		sut.push(Value::Nil);
@@ -66,7 +66,7 @@ mod tests {
 	#[test]
 	fn pop_should_return_last_pushed_item() {
 		let expected_result = 84.0;
-		let mut sut = Stack::<4>::new();
+		let mut sut = ValueStack::<4>::new();
 		sut.push(Value::Number(0.0));
 		sut.push(Value::Number(expected_result));
 
@@ -77,7 +77,7 @@ mod tests {
 
 	#[test] #[should_panic]
 	fn pop_should_panic_when_stack_empty() {
-		let mut sut = Stack::<2>::new();
+		let mut sut = ValueStack::<2>::new();
 
 		let _ = sut.pop();
 	}
@@ -85,7 +85,7 @@ mod tests {
 	#[test]
 	fn replace_should_modify_top_value() {
 		let initial_number = 1.0;
-		let mut sut = Stack::<4>::new();
+		let mut sut = ValueStack::<4>::new();
 		sut.push(Value::Number(0.0));
 		sut.push(Value::Bool(true));
 		sut.push(Value::Number(initial_number));
@@ -101,14 +101,14 @@ mod tests {
 
 	#[test] #[should_panic]
 	fn replace_should_panic_when_stack_empty() {
-		let mut sut = Stack::<4>::new();
+		let mut sut = ValueStack::<4>::new();
 
 		let _ = sut.replace_or_err::<()>(|_| Ok(Value::Nil));
 	}
 
 	#[test]
 	fn replace_two_should_modify_top_two_values() {
-		let mut sut = Stack::<4>::new();
+		let mut sut = ValueStack::<4>::new();
 		sut.push(Value::Number(1.0));
 		sut.push(Value::Number(1.0));
 
@@ -123,14 +123,14 @@ mod tests {
 
 	#[test] #[should_panic]
 	fn replace_two_should_panic_when_stack_empty() {
-		let mut sut = Stack::<4>::new();
+		let mut sut = ValueStack::<4>::new();
 
 		let _ = sut.replace_two_or_err::<()>(|_, _| Ok(Value::Nil));
 	}
 
 	#[test] #[should_panic]
 	fn replace_two_should_panic_when_stack_contains_single_value() {
-		let mut sut = Stack::<4>::new();
+		let mut sut = ValueStack::<4>::new();
 		sut.push(Value::Nil);
 
 		let _ = sut.replace_two_or_err::<()>(|_, _| Ok(Value::Nil));

@@ -5,7 +5,7 @@ use sysexits::ExitCode;
 use crate::chunk::Chunk;
 use crate::op::*;
 use crate::value::Value;
-use crate::stack::Stack;
+use crate::value::ValueStack;
 
 /// Possible error cases during chunk interpreting
 #[derive(Debug, PartialEq)]
@@ -41,14 +41,14 @@ impl InterpretError {
 
 pub struct VM<const N_STACK_SIZE: usize> {
 
-	stack: Stack<N_STACK_SIZE>,
+	stack: ValueStack<N_STACK_SIZE>,
 
 }
 
 impl<const N_STACK_SIZE: usize> VM<N_STACK_SIZE> {
 
 	pub fn new() -> Self {
-		Self { stack: Stack::<N_STACK_SIZE>::new() }
+		Self { stack: ValueStack::<N_STACK_SIZE>::new() }
 	}
 
 	pub fn interpret(&mut self, chunk: &Chunk) -> Result<(), InterpretError> {

@@ -4,6 +4,9 @@ use std::rc::Rc;
 mod array;
 pub use array::ValueArray;
 
+mod stack;
+pub use stack::ValueStack;
+
 #[derive(Debug)]
 pub enum Value {
 	Nil,
