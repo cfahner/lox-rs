@@ -1,6 +1,9 @@
 use std::fmt;
 use std::rc::Rc;
 
+mod array;
+pub use array::ValueArray;
+
 #[derive(Debug)]
 pub enum Value {
 	Nil,
@@ -59,24 +62,6 @@ impl fmt::Display for Value {
 			Value::Number(num_val) => write!(f, "{}", num_val),
 			Value::String(str_val) => write!(f, "{}", str_val),
 		}
-	}
-
-}
-
-pub struct ValueArray {
-
-	pub values: Vec<Value>,
-
-}
-
-impl ValueArray {
-
-	pub fn new() -> Self {
-		ValueArray { values: Vec::with_capacity(8) }
-	}
-
-	pub fn write(&mut self, value: Value) {
-		self.values.push(value);
 	}
 
 }
