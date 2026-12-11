@@ -48,11 +48,11 @@ fn compile_expr(chunk: &mut Chunk, stmt: &Expr) {
 				BinaryOp::Multiply => chunk.write(OP_MULTIPLY, *line),
 				BinaryOp::Divide => chunk.write(OP_DIVIDE, *line),
 				BinaryOp::Equal => chunk.write(OP_EQUAL, *line),
-				BinaryOp::NotEqual => chunk.write_twice(OP_EQUAL, OP_NOT, *line),
+				BinaryOp::NotEqual => chunk.write(OP_NOT_EQUAL, *line),
 				BinaryOp::Greater => chunk.write(OP_GREATER, *line),
-				BinaryOp::GreaterEqual => chunk.write_twice(OP_LESS, OP_NOT, *line),
+				BinaryOp::GreaterEqual => chunk.write(OP_GREATER_EQUAL, *line),
 				BinaryOp::Less => chunk.write(OP_LESS, *line),
-				BinaryOp::LessEqual => chunk.write_twice(OP_GREATER, OP_NOT, *line)
+				BinaryOp::LessEqual => chunk.write(OP_LESS_EQUAL, *line)
 			};
 		},
 	}
