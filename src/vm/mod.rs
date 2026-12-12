@@ -160,10 +160,7 @@ impl<const N_STACK_SIZE: usize> VM<N_STACK_SIZE> {
 	#[inline]
 	fn op_equal(&mut self) -> Result<(), &str> {
 		self.stack.replace_two_or_err(|l ,r| match (l, r) {
-			(Value::String(l_rc), Value::String(r_rc)) => {
-				println!("op_equal");
-				Ok(Value::Bool(Rc::ptr_eq(l_rc, r_rc)))
-			},
+			(Value::String(l_rc), Value::String(r_rc)) => Ok(Value::Bool(Rc::ptr_eq(l_rc, r_rc))),
 			_ => Ok(Value::Bool(l == r))
 		})
 	}
@@ -171,10 +168,7 @@ impl<const N_STACK_SIZE: usize> VM<N_STACK_SIZE> {
 	#[inline]
 	fn op_not_equal(&mut self) -> Result<(), &str> {
 		self.stack.replace_two_or_err(|l, r| match (l, r) {
-			(Value::String(l_rc), Value::String(r_rc)) => {
-				println!("op_not_equal");
-				Ok(Value::Bool(!Rc::ptr_eq(l_rc, r_rc)))
-			},
+			(Value::String(l_rc), Value::String(r_rc)) => Ok(Value::Bool(!Rc::ptr_eq(l_rc, r_rc))),
 			_ => Ok(Value::Bool(l != r))
 		})
 	}
