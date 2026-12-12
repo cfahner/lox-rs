@@ -79,6 +79,10 @@ impl Chunk {
 		&self.constants.values[const_id]
 	}
 
+	pub fn iterate_constants(&self) -> impl Iterator<Item = &Value> {
+		self.constants.values.iter()
+	}
+
 	pub fn last_line(&self) -> u32 {
 		match self.lines.last() {
 			Some(line) => *line,
