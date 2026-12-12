@@ -11,12 +11,6 @@ pub enum Value {
 
 impl Value {
 
-	pub fn new_concatenated_string(str1: &str, str2: &str) -> Self {
-		let mut result = str1.to_owned();
-		result.push_str(str2);
-		Self::String(Rc::from(result))
-	}
-
 	pub fn clone(&self) -> Self {
 		match self {
 			Value::String(rc) => Value::String(rc.clone()),

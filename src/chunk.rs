@@ -49,10 +49,10 @@ impl Chunk {
 		self.lines.add(line);
 	}
 
-	pub fn write_twice(&mut self, byte1: u8, byte2: u8, line: u32) {
-		self.write(byte1, line);
-		self.write(byte2, line);
-	}
+	//~ pub fn write_twice(&mut self, byte1: u8, byte2: u8, line: u32) {
+		//~ self.write(byte1, line);
+		//~ self.write(byte2, line);
+	//~ }
 
 	/// Writes a constant value into the chunk: either [Op::Constant] followed by a one byte index or
 	/// [Op::ConstantLong] followed by a three byte index

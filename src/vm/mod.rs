@@ -1,4 +1,5 @@
 use std::ops::Range;
+use std::rc::Rc;
 
 use sysexits::ExitCode;
 
@@ -6,6 +7,9 @@ use crate::chunk::Chunk;
 use crate::op::*;
 use crate::value::Value;
 use crate::value::ValueStack;
+
+mod interner;
+use interner::Interner;
 
 /// Possible error cases during chunk interpreting
 #[derive(Debug, PartialEq)]
@@ -43,12 +47,17 @@ pub struct VM<const N_STACK_SIZE: usize> {
 
 	stack: ValueStack<N_STACK_SIZE>,
 
+	interner: Interner,
+
 }
 
 impl<const N_STACK_SIZE: usize> VM<N_STACK_SIZE> {
 
 	pub fn new() -> Self {
-		Self { stack: ValueStack::<N_STACK_SIZE>::new() }
+		Self {
+			stack: ValueStack::<N_STACK_SIZE>::new(),
+			interner: Interner::new(),
+		}
 	}
 
 	pub fn interpret(&mut self, chunk: &Chunk) -> Result<(), InterpretError> {
@@ -58,6 +67,13 @@ impl<const N_STACK_SIZE: usize> VM<N_STACK_SIZE> {
 		if ptr_range.is_empty() {
 			return Ok(());
 		}
+
+		// intern all the strings in the chunk
+		let mut const_iter = chunk.iterate_constants();
+		while let Some(Value::String(rc)) = const_iter.next() {
+			self.interner.get_or_insert(rc.clone());
+		}
+
 		self.run(chunk, ptr_range)
 	}
 
@@ -85,8 +101,8 @@ impl<const N_STACK_SIZE: usize> VM<N_STACK_SIZE> {
 				OP_NIL => self.op_push_literal(Value::Nil),
 				OP_TRUE => self.op_push_literal(Value::Bool(true)),
 				OP_FALSE => self.op_push_literal(Value::Bool(false)),
-				OP_EQUAL => self.op_binary(|l, r| Value::Bool(l == r)),
-				OP_NOT_EQUAL => self.op_binary(|l, r| Value::Bool(l != r)),
+				OP_EQUAL => self.op_equal(),
+				OP_NOT_EQUAL => self.op_not_equal(),
 				OP_GREATER => self.op_binary_numeric(|l, r| Value::Bool(l > r)),
 				OP_GREATER_EQUAL => self.op_binary_numeric(|l, r| Value::Bool(l >= r)),
 				OP_LESS => self.op_binary_numeric(|l, r| Value::Bool(l < r)),
@@ -122,7 +138,16 @@ impl<const N_STACK_SIZE: usize> VM<N_STACK_SIZE> {
 	fn op_constant(&mut self, chunk: &Chunk, ptr: *const u8) -> Result<(), &str> {
 		// Safety: run() loop has already checked safety of ptr
 		let const_id = unsafe { *ptr.add(1) };
-		self.stack.push(chunk.get_constant(const_id as usize).clone());
+
+		let mut const_value = chunk.get_constant(const_id as usize).clone();
+
+		// TODO: constant strings could be "pre-interned" by the compiler
+		// this would mean string interning does not need to happen at runtime during constant retrieval
+		if let Value::String(rc) = const_value {
+			const_value = Value::String(self.interner.get_or_insert(rc));
+		}
+
+		self.stack.push(const_value);
 		Ok(())
 	}
 
@@ -133,22 +158,46 @@ impl<const N_STACK_SIZE: usize> VM<N_STACK_SIZE> {
 	}
 
 	#[inline]
+	fn op_equal(&mut self) -> Result<(), &str> {
+		self.stack.replace_two_or_err(|l ,r| match (l, r) {
+			(Value::String(l_rc), Value::String(r_rc)) => {
+				println!("op_equal");
+				Ok(Value::Bool(Rc::ptr_eq(l_rc, r_rc)))
+			},
+			_ => Ok(Value::Bool(l == r))
+		})
+	}
+
+	#[inline]
+	fn op_not_equal(&mut self) -> Result<(), &str> {
+		self.stack.replace_two_or_err(|l, r| match (l, r) {
+			(Value::String(l_rc), Value::String(r_rc)) => {
+				println!("op_not_equal");
+				Ok(Value::Bool(!Rc::ptr_eq(l_rc, r_rc)))
+			},
+			_ => Ok(Value::Bool(l != r))
+		})
+	}
+
+	#[inline]
 	fn op_add(&mut self) -> Result<(), &str> {
 		self.stack.replace_two_or_err(|l, r| match (l, r) {
 			(Value::Number(l_num), Value::Number(r_num)) => {
 				Ok(Value::Number(*l_num + *r_num))
 			},
 			(Value::String(l_str), Value::String(r_str)) => {
-				Ok(Value::new_concatenated_string(l_str, r_str))
+				let mut concatenated = (**l_str).to_owned();
+				concatenated.push_str(&**r_str);
+				Ok(Value::String(self.interner.get_or_insert(Rc::from(concatenated))))
 			},
 			_ => Err("Operands must be two numbers or two strings.")
 		})
 	}
 
-	#[inline]
-	fn op_binary(&mut self, action: impl FnOnce(&Value, &Value) -> Value) -> Result<(), &str> {
-		self.stack.replace_two_or_err::<&str>(|l, r| Ok(action(l, r)))
-	}
+	//~ #[inline]
+	//~ fn op_binary(&mut self, action: impl FnOnce(&Value, &Value) -> Value) -> Result<(), &str> {
+		//~ self.stack.replace_two_or_err::<&str>(|l, r| Ok(action(l, r)))
+	//~ }
 
 	#[inline]
 	fn op_binary_numeric(&mut self, operate: impl FnOnce(f64, f64) -> Value) -> Result<(), &str> {
